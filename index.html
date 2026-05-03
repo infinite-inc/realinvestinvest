@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부동산 투자 분석기</title>
+<meta name="description" content="Cap Rate · IRR · NPV · DSCR · CoC · GRM · 양도소득세 · 민감도 · 시나리오 분석">
+<meta name="theme-color" content="#4F6EF7">
+<meta property="og:title" content="부동산 투자 분석기">
+<meta property="og:description" content="부동산 투자 수익성 종합 분석 — IRR, NPV, Cap Rate, DSCR, 세금, 시나리오">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://realestateinvest.vercel.app">
+
+<!-- 오피스 빌딩 SVG 파비콘 -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234F6EF7'/%3E%3Crect x='6' y='10' width='12' height='16' rx='1' fill='white'/%3E%3Crect x='14' y='14' width='12' height='12' rx='1' fill='%23C7D2FE'/%3E%3Crect x='8' y='13' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='12' y='13' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='8' y='17' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='12' y='17' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='8' y='21' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='12' y='21' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='16' y='17' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='20' y='17' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='16' y='21' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='20' y='21' width='2' height='2' rx='0.3' fill='%234F6EF7'/%3E%3Crect x='10' y='22' width='4' height='4' rx='0.5' fill='%234F6EF7'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234F6EF7'/%3E%3Crect x='6' y='10' width='12' height='16' rx='1' fill='white'/%3E%3Crect x='14' y='14' width='12' height='12' rx='1' fill='%23C7D2FE'/%3E%3Crect x='10' y='22' width='4' height='4' rx='0.5' fill='%234F6EF7'/%3E%3C/svg%3E">
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+<script src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:        #F6F8FA;
+    --surface:   #FFFFFF;
+    --border:    #E4E8EF;
+    --border-lt: #EEF1F6;
+    --text-1:    #111827;
+    --text-2:    #4B5563;
+    --text-3:    #9CA3AF;
+    --accent:    oklch(52% 0.18 260);   /* indigo */
+    --accent-lt: oklch(96% 0.05 260);
+    --green:     oklch(52% 0.15 155);
+    --amber:     oklch(68% 0.16 70);
+    --red:       oklch(55% 0.18 25);
+    --shadow-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.04);
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+  }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    color: var(--text-1);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+  #root { height: 100%; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 99px; }
+
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)}
+    40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)}
+  }
+  .shake { animation: shake 0.4s ease; }
+
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  .fade-in { animation: fadeIn 0.3s ease both; }
+
+  /* ── 반응형 유틸리티 ── */
+  .hide-mobile { display: block; }
+  .show-mobile { display: none; }
+
+  /* ── 입력 컴포넌트 터치 친화적 ── */
+  .inp-field {
+    background: #F6F8FA;
+    border: 1.5px solid #E4E8EF;
+    border-radius: 8px;
+    color: #111827;
+    padding: 9px 12px;
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    width: 130px;
+    -webkit-appearance: none;
+  }
+  .inp-field:focus {
+    border-color: #4F6EF7;
+    box-shadow: 0 0 0 3px #EEF1FE;
+  }
+  .inp-btn {
+    background: #F6F8FA;
+    border: 1.5px solid #E4E8EF;
+    border-radius: 5px;
+    color: #4B5563;
+    cursor: pointer;
+    font-size: 10px;
+    padding: 4px 7px;
+    line-height: 1;
+    transition: background 0.1s;
+    touch-action: manipulation;
+  }
+  .inp-btn:hover { background: #E4E8EF; }
+  .inp-btn:active { background: #D1D5DB; }
+
+  /* 섹션 라벨 */
+  .sec-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    margin-top: 22px;
+  }
+  .sec-label span {
+    font-size: 10px;
+    font-weight: 700;
+    color: #4F6EF7;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .sec-label div { flex: 1; height: 1px; background: #F1F4F9; }
+
+  /* KPI 카드 */
+  .kpi-card {
+    background: #FFFFFF;
+    border: 1px solid #E4E8EF;
+    border-radius: 12px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .kpi-label {
+    font-size: 11px;
+    color: #9CA3AF;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+  }
+  .kpi-value {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.5px;
+  }
+  .kpi-sub {
+    font-size: 10px;
+    color: #9CA3AF;
+    margin-top: 1px;
+  }
+
+  /* 헤더 KPI 미니 카드 */
+  .hkpi {
+    padding: 5px 12px;
+    border-radius: 8px;
+    background: #F6F8FA;
+    border: 1px solid #EEF1F6;
+    min-width: 80px;
+  }
+  .hkpi-label { font-size: 9px; color: #9CA3AF; margin-bottom: 2px; }
+  .hkpi-value { font-size: 12px; font-weight: 700; }
+
+  /* 탭 버튼 */
+  .tab-btn {
+    padding: 11px 16px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+    font-weight: 500;
+    color: #4B5563;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .tab-btn:hover { color: #111827; }
+  .tab-btn.active {
+    font-weight: 700;
+    color: #4F6EF7;
+    border-bottom-color: #4F6EF7;
+  }
+
+  /* 카드 패널 */
+  .panel {
+    background: #FFFFFF;
+    border-radius: 12px;
+    border: 1px solid #E4E8EF;
+  }
+
+  /* 테이블 공통 */
+  .data-table { width: 100%; border-collapse: collapse; }
+  .data-table th {
+    background: #F6F8FA;
+    padding: 9px 12px;
+    text-align: right;
+    font-size: 10px;
+    color: #4B5563;
+    font-weight: 700;
+    border-bottom: 1px solid #E4E8EF;
+    white-space: nowrap;
+    letter-spacing: 0.2px;
+  }
+  .data-table th.left { text-align: left; }
+  .data-table td {
+    padding: 7px 12px;
+    text-align: right;
+    font-size: 11px;
+    color: #111827;
+    border-bottom: 1px solid #F1F4F9;
+  }
+  .data-table td.left { text-align: left; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #F8FAFC; }
+
+  /* 배지 */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+  }
+
+  /* ── TABLET (768px ~ 1024px) ── */
+  @media (max-width: 1024px) {
+    .input-grid { grid-template-columns: 1fr 1fr !important; }
+    .kpi-strip-6 { grid-template-columns: repeat(3, 1fr) !important; }
+    .header-kpis { display: none !important; }
+    .header-addr { display: none !important; }
+    .metrics-grid { grid-template-columns: 1fr 1fr !important; }
+    .metrics-kpi-grid { grid-template-columns: repeat(4, 1fr) !important; }
+    .chart-2col { grid-template-columns: 1fr !important; }
+    .scenario-grid { grid-template-columns: 1fr !important; }
+    .tax-kpi-grid { grid-template-columns: repeat(3, 1fr) !important; }
+    .sensi-grid { grid-template-columns: 1fr !important; }
+  }
+
+  /* ── MOBILE (max 768px) ── */
+  @media (max-width: 768px) {
+    .hide-mobile { display: none !important; }
+    .show-mobile { display: flex !important; }
+
+    .app-header { padding: 0 14px !important; height: 52px !important; }
+    .app-header-title { font-size: 14px !important; }
+    .header-sub { display: none !important; }
+
+    .tab-bar { padding: 0 12px !important; overflow-x: auto; gap: 0 !important; }
+    .tab-btn { padding: 10px 12px !important; font-size: 12px !important; }
+
+    .content-area { padding: 14px 12px !important; }
+
+    .input-grid { grid-template-columns: 1fr !important; }
+    .kpi-strip-6 { grid-template-columns: repeat(2, 1fr) !important; }
+
+    .metrics-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .metrics-grid { grid-template-columns: 1fr !important; }
+
+    .chart-2col { grid-template-columns: 1fr !important; }
+    .scenario-grid { grid-template-columns: 1fr !important; }
+    .tax-kpi-grid { grid-template-columns: repeat(2, 1fr) !important; }
+    .sensi-grid { grid-template-columns: 1fr !important; }
+
+    .kpi-value { font-size: 18px !important; }
+    .inp-field { width: 100% !important; font-size: 16px !important; }
+    .inp-row { flex-wrap: wrap; }
+
+    .export-btn-text { display: none; }
+    .mobile-tab-select {
+      display: flex !important;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: #F6F8FA;
+      border: 1.5px solid #E4E8EF;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      cursor: pointer;
+      font-family: inherit;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
+      width: 100%;
+    }
+    .desktop-tabs { display: none !important; }
+    .mobile-tab-wrap { display: block !important; padding: 10px 12px; background: #fff; border-bottom: 1px solid #E4E8EF; }
+  }
+
+  /* 모바일 탭 드롭다운 기본: 숨김 */
+  .mobile-tab-wrap { display: none; }
+  .desktop-tabs { display: flex; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const {
+  BarChart, Bar, LineChart, Line, AreaChart, Area,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend,
+  ResponsiveContainer, ReferenceLine, Cell, ComposedChart
+} = window.Recharts;
+
+// ── Math helpers ───────────────────────────────────────────────────────────────
+const npv = (cfs, r) => cfs.reduce((s, c, t) => s + c / (1 + r) ** t, 0);
+const calcIRR = (cfs) => {
+  if (!cfs.some(c => c < 0) || !cfs.some(c => c > 0)) return null;
+  let lo = -0.9999, hi = 20;
+  const scale = Math.abs(cfs[0]) || 1;
+  for (let i = 0; i < 6000; i++) {
+    const mid = (lo + hi) / 2, v = npv(cfs, mid);
+    if (Math.abs(v) / scale < 1e-9) return mid;
+    npv(cfs, lo) * v < 0 ? (hi = mid) : (lo = mid);
+  }
+  return (lo + hi) / 2;
+};
+const pmtFn = (r, n, pv) => r === 0 ? pv / n : pv * r / (1 - (1 + r) ** -n);
+
+// ── Format helpers ─────────────────────────────────────────────────────────────
+const f억 = (v) => {
+  if (v == null || isNaN(v)) return "—";
+  const a = Math.abs(v), s = v < 0 ? "-" : "";
+  if (a >= 1e8) return `${s}${(a / 1e8).toFixed(2)}억`;
+  if (a >= 1e6) return `${s}${(a / 1e6).toFixed(1)}백만`;
+  if (a >= 1e4) return `${s}${Math.round(a / 1e4)}만`;
+  return `${s}${Math.round(a).toLocaleString()}원`;
+};
+const fPct = (v) => v == null ? "N/A" : `${(v * 100).toFixed(2)}%`;
+const f년 = (v) => v == null ? "N/A" : `${v.toFixed(1)}년`;
+const fNum = (v) => v == null ? "—" : Math.round(v).toLocaleString();
+
+// ── 양도소득세 ─────────────────────────────────────────────────────────────────
+const calcCGT_progressive = (taxableGain) => {
+  if (taxableGain <= 0) return 0;
+  const brackets = [
+    [12000000, 0.06],[46000000, 0.15],[88000000, 0.24],
+    [150000000, 0.35],[300000000, 0.38],[500000000, 0.40],
+    [1000000000, 0.42],[Infinity, 0.45],
+  ];
+  let tax = 0, prev = 0;
+  for (const [limit, rate] of brackets) {
+    if (taxableGain <= prev) break;
+    tax += (Math.min(taxableGain, limit === Infinity ? taxableGain : limit) - prev) * rate;
+    prev = limit === Infinity ? taxableGain : limit;
+  }
+  return Math.round(tax * 1.1);
+};
+
+// ── Defaults ───────────────────────────────────────────────────────────────────
+const DEF = {
+  propertyType: "commercial",
+  purchasePrice: 500000000, acquisitionTaxRate: 4.6, acqCostRate: 7500000, renovation: 5000000,
+  buildingName: "", address: "", floorArea: 50,
+  loanAmount: 300000000, loanRate: 4.5, loanSubsidy: 0, loanPeriod: 20, loanType: "annuity",
+  deposit: 30000000, depositRate: 2.0, monthlyRent: 2000000, rentEsc: 2.0, vacancyRate: 5,
+  mgmtFeeRate: 5, maintenanceRate: 0.3, insuranceRate: 0.1,
+  propertyTaxRate: 0.3, compreTax: 0,
+  buildingRatio: 60, depYears: 40, incomeTaxRate: 33,
+  years: 10, discountRate: 6.0,
+  saleMode: "auto", manualSalePrice: 700000000, appreciationRate: 3.0,
+  saleAgentFeeRate: 0.9, cgtMode: "progressive", cgtRateManual: 40,
+  lthdRate: 4, lthdMax: 30, basicDeduction: 2500000,
+  cmpDeposit: 4.0, cmpBond: 4.5, cmpSolar: 8.0, cmpStock: 7.0, cmpOther: 5.5, cmpOtherName: "기타",
+};
+
+// ── Core compute ───────────────────────────────────────────────────────────────
+function compute(p) {
+  const acquisitionTax = p.purchasePrice * p.acquisitionTaxRate / 100;
+  const acqCosts = p.acqCostRate;
+  const totalInvestment = p.purchasePrice + acquisitionTax + acqCosts + p.renovation;
+  const loanAmount = Math.min(p.loanAmount || 0, p.purchasePrice);
+  const equity = totalInvestment - loanAmount;
+  const effectiveRate = Math.max(0, (p.loanRate - p.loanSubsidy) / 100);
+  const annualPMT = loanAmount > 0 ? pmtFn(effectiveRate, p.loanPeriod, loanAmount) : 0;
+  const annualDepBase = p.depYears > 0 ? (totalInvestment * p.buildingRatio / 100) / p.depYears : 0;
+  let loanBalance = loanAmount;
+  const equityCFs = [-equity];
+  const projCFs = [-totalInvestment];
+  const rows = [];
+  const baseGrossRent = p.monthlyRent * 12;
+  for (let t = 1; t <= p.years; t++) {
+    const rent = baseGrossRent * (1 + p.rentEsc / 100) ** (t - 1) * (1 - p.vacancyRate / 100);
+    const depIncome = p.deposit * p.depositRate / 100;
+    const grossIncome = rent + depIncome;
+    const mgmt = grossIncome * p.mgmtFeeRate / 100;
+    const maint = p.purchasePrice * p.maintenanceRate / 100 * (1.02 ** (t - 1));
+    const propTax = p.purchasePrice * p.propertyTaxRate / 100;
+    const insurance = p.purchasePrice * p.insuranceRate / 100;
+    const compTax = p.compreTax;
+    const totalOpEx = mgmt + maint + propTax + insurance + compTax;
+    const NOI = grossIncome - totalOpEx;
+    let interest = 0, principal = 0, ds = 0;
+    if (t <= p.loanPeriod && loanBalance > 1) {
+      interest = loanBalance * effectiveRate;
+      if (p.loanType === "bullet") {
+        principal = t === p.loanPeriod ? loanBalance : 0;
+      } else if (p.loanType === "equalPrincipal") {
+        principal = loanAmount / p.loanPeriod;
+      } else {
+        principal = Math.min(annualPMT - interest, loanBalance);
+      }
+      ds = interest + principal;
+      loanBalance = Math.max(0, loanBalance - principal);
+    }
+    const DSCR = ds > 0 ? NOI / ds : null;
+    const dep = t <= p.depYears ? annualDepBase : 0;
+    const EBT = NOI - dep - interest;
+    const incomeTax = Math.max(0, EBT) * p.incomeTaxRate / 100;
+    const netIncome = EBT - incomeTax;
+    const equityCF = netIncome + dep - principal;
+    const projEBT = NOI - dep;
+    const projTax = Math.max(0, projEBT) * p.incomeTaxRate / 100;
+    const projCF = NOI - projTax;
+    equityCFs.push(equityCF);
+    projCFs.push(projCF);
+    rows.push({
+      t, rent: Math.round(rent), depIncome: Math.round(depIncome),
+      grossIncome: Math.round(grossIncome), totalOpEx: Math.round(totalOpEx),
+      NOI: Math.round(NOI), dep: Math.round(dep),
+      interest: Math.round(interest), principal: Math.round(principal), ds: Math.round(ds),
+      DSCR, EBT: Math.round(EBT), incomeTax: Math.round(incomeTax),
+      netIncome: Math.round(netIncome), equityCF: Math.round(equityCF), projCF: Math.round(projCF),
+    });
+  }
+  const salePrice = p.saleMode === "manual"
+    ? p.manualSalePrice
+    : p.purchasePrice * (1 + p.appreciationRate / 100) ** p.years;
+  const capitalGain = Math.max(0, salePrice - totalInvestment);
+  const lthdPct = Math.min(p.years * p.lthdRate, p.lthdMax) / 100;
+  const lthdDeduction = capitalGain * lthdPct;
+  const taxableGain = Math.max(0, capitalGain - p.basicDeduction - lthdDeduction);
+  const cgt = p.cgtMode === "progressive"
+    ? calcCGT_progressive(taxableGain)
+    : Math.round(taxableGain * p.cgtRateManual / 100);
+  const saleAgentFee = Math.round(salePrice * p.saleAgentFeeRate / 100);
+  const netSaleProceeds = salePrice - cgt - saleAgentFee - loanBalance;
+  const projNetSale = salePrice - cgt - saleAgentFee;
+  projCFs[projCFs.length - 1] += projNetSale;
+  equityCFs[equityCFs.length - 1] += netSaleProceeds;
+  rows[rows.length - 1] = {
+    ...rows[rows.length - 1],
+    equityCF: rows[rows.length - 1].equityCF + Math.round(netSaleProceeds),
+    salePrice: Math.round(salePrice), saleProceeds: Math.round(netSaleProceeds), cgt: Math.round(cgt),
+  };
+  return {
+    rows, equityCFs, projCFs,
+    totalInvestment: Math.round(totalInvestment), loanAmount: Math.round(loanAmount),
+    equity: Math.round(equity), acquisitionTax: Math.round(acquisitionTax),
+    acqCosts: Math.round(acqCosts), salePrice: Math.round(salePrice),
+    capitalGain: Math.round(capitalGain), taxableGain: Math.round(taxableGain),
+    lthdDeduction: Math.round(lthdDeduction), cgt: Math.round(cgt),
+    saleAgentFee, netSaleProceeds: Math.round(netSaleProceeds),
+    loanBalance: Math.round(loanBalance),
+    baseNOI: rows[0]?.NOI || 0, year1EquityCF: rows[0]?.equityCF || 0,
+  };
+}
+
+// ── Design tokens ──────────────────────────────────────────────────────────────
+const C = {
+  accent:   "#4F6EF7",
+  accentLt: "#EEF1FE",
+  green:    "#16A34A",
+  greenLt:  "#DCFCE7",
+  amber:    "#D97706",
+  amberLt:  "#FEF3C7",
+  red:      "#DC2626",
+  redLt:    "#FEE2E2",
+  purple:   "#7C3AED",
+  purpleLt: "#EDE9FE",
+  blue:     "#2563EB",
+  blueLt:   "#DBEAFE",
+  text1:    "#111827",
+  text2:    "#4B5563",
+  text3:    "#9CA3AF",
+  border:   "#E4E8EF",
+  borderLt: "#F1F4F9",
+  bg:       "#F6F8FA",
+  surface:  "#FFFFFF",
+};
+
+const tooltipStyle = {
+  background: "#FFFFFF",
+  border: "1px solid #E4E8EF",
+  borderRadius: 10,
+  fontSize: 11,
+  color: "#111827",
+  boxShadow: "0 4px 16px rgba(0,0,0,0.08)",
+  padding: "8px 12px",
+};
+
+// ── Small UI primitives ────────────────────────────────────────────────────────
+function Badge({ children, color = C.accent, bg = C.accentLt }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", padding: "2px 8px", borderRadius: 99, fontSize: 10, fontWeight: 600, color, background: bg, letterSpacing: 0.3 }}>
+      {children}
+    </span>
+  );
+}
+
+function SectionLabel({ children }) {
+  return (
+    <div className="sec-label">
+      <span>{children}</span>
+      <div></div>
+    </div>
+  );
+}
+
+function KPICard({ label, value, sub, color = C.accent }) {
+  return (
+    <div className="kpi-card">
+      <div className="kpi-label">{label}</div>
+      <div className="kpi-value" style={{ color }}>{value}</div>
+      {sub && <div className="kpi-sub">{sub}</div>}
+    </div>
+  );
+}
+
+function Inp({ label, k, p, upd, unit, step = 1, min, max, note }) {
+  const [editing, setEditing] = React.useState(false);
+  const [raw, setRaw] = React.useState("");
+  const fmt = (v) => (v != null && !isNaN(v) && v !== "") ? Number(v).toLocaleString("ko-KR") : "";
+  const clamp = (v) => {
+    let r2 = v;
+    if (min != null && r2 < min) r2 = min;
+    if (max != null && r2 > max) r2 = max;
+    return r2;
+  };
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 11, color: C.text2, marginBottom: 5, fontWeight: 600, letterSpacing: 0.1 }}>{label}</div>
+      <div className="inp-row" style={{ display: "flex", alignItems: "center", gap: 5 }}>
+        <input type="text" className="inp-field"
+          value={editing ? raw : fmt(p[k])}
+          onFocus={() => { setEditing(true); setRaw(String(p[k] ?? "")); }}
+          onChange={e => setRaw(e.target.value)}
+          onBlur={() => {
+            setEditing(false);
+            const n = parseFloat(String(raw).replace(/,/g, ""));
+            upd(k, isNaN(n) ? (p[k] ?? 0) : n);
+          }}
+        />
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <button className="inp-btn" onMouseDown={e => { e.preventDefault(); upd(k, clamp(+(p[k] ?? 0) + step)); }}>▲</button>
+          <button className="inp-btn" onMouseDown={e => { e.preventDefault(); upd(k, clamp(+(p[k] ?? 0) - step)); }}>▼</button>
+        </div>
+        {unit && <span style={{ fontSize: 11, color: C.text3, whiteSpace: "nowrap" }}>{unit}</span>}
+      </div>
+      {note && <div style={{ fontSize: 10, color: C.text3, marginTop: 4, lineHeight: 1.5 }}>{note}</div>}
+    </div>
+  );
+}
+
+function InpTxt({ label, k, p, upd }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 11, color: C.text2, marginBottom: 5, fontWeight: 600 }}>{label}</div>
+      <input type="text" className="inp-field" value={p[k]} onChange={e => upd(k, e.target.value)}
+        style={{ width: 150 }} />
+    </div>
+  );
+}
+
+function Sel({ label, k, p, upd, options, note, onChangeSide }) {
+  return (
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 11, color: C.text2, marginBottom: 5, fontWeight: 600 }}>{label}</div>
+      <select value={p[k]} onChange={e => { upd(k, e.target.value); onChangeSide && onChangeSide(e.target.value); }}
+        className="inp-field"
+        style={{ width: "auto", paddingRight: 28, cursor: "pointer",
+          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%239CA3AF' stroke-width='1.5' fill='none'/%3E%3C/svg%3E")`,
+          backgroundRepeat: "no-repeat", backgroundPosition: "right 9px center" }}>
+        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+      {note && <div style={{ fontSize: 10, color: C.text3, marginTop: 4 }}>{note}</div>}
+    </div>
+  );
+}
+
+// ── Summary Row ────────────────────────────────────────────────────────────────
+function SumRow({ label, value, highlight, border }) {
+  if (border) return <div style={{ borderTop: `1px solid ${C.borderLt}`, margin: "6px 0" }} />;
+  return (
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", padding: "3px 0" }}>
+      <span style={{ fontSize: 12, color: C.text2 }}>{label}</span>
+      <span style={{ fontSize: 12, fontWeight: highlight ? 700 : 500, color: highlight ? C.accent : C.text1 }}>{value}</span>
+    </div>
+  );
+}
+
+// ── IRR color helper ───────────────────────────────────────────────────────────
+const irrColor = (v) => v == null ? C.text3 : v > 0.10 ? C.green : v > 0.06 ? C.amber : C.red;
+
+// ── Login Screen ───────────────────────────────────────────────────────────────
+function LoginScreen({ onAuth }) {
+  const [pw, setPw] = React.useState("");
+  const [error, setError] = React.useState(false);
+  const [shake, setShake] = React.useState(false);
+  const inputRef = React.useRef(null);
+  React.useEffect(() => { inputRef.current?.focus(); }, []);
+
+  const submit = () => {
+    const APP_PASSWORD = "invest2026";
+    if (pw === APP_PASSWORD) { sessionStorage.setItem("re_auth", "1"); onAuth(); }
+    else {
+      setError(true); setShake(true); setPw("");
+      setTimeout(() => setShake(false), 400);
+      setTimeout(() => inputRef.current?.focus(), 50);
+    }
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", background: "linear-gradient(145deg, #F0F4FF 0%, #F6F8FA 50%, #FFF8F0 100%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div className={shake ? "shake" : ""} style={{
+        background: C.surface, borderRadius: 20,
+        boxShadow: "0 8px 40px rgba(79,110,247,0.10), 0 2px 8px rgba(0,0,0,0.05)",
+        padding: "44px 48px", width: 380, textAlign: "center",
+      }}>
+        {/* Logo mark */}
+        <div style={{ width: 56, height: 56, borderRadius: 16, background: "linear-gradient(135deg, #4F6EF7, #7C3AED)", margin: "0 auto 20px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, boxShadow: "0 4px 14px rgba(79,110,247,0.30)" }}>
+          🏠
+        </div>
+        <div style={{ fontSize: 22, fontWeight: 800, color: C.text1, marginBottom: 6, letterSpacing: -0.5 }}>
+          부동산 투자 분석기
+        </div>
+        <div style={{ fontSize: 13, color: C.text3, marginBottom: 32, lineHeight: 1.5 }}>
+          접근 비밀번호를 입력하세요
+        </div>
+
+        <input ref={inputRef} type="password" value={pw}
+          onChange={e => { setPw(e.target.value); setError(false); }}
+          onKeyDown={e => e.key === "Enter" && submit()}
+          placeholder="비밀번호"
+          style={{
+            width: "100%", padding: "13px 16px", fontSize: 15, borderRadius: 10, outline: "none", fontFamily: "inherit",
+            border: `1.5px solid ${error ? C.red : C.border}`,
+            background: error ? "#FFF5F5" : C.bg,
+            color: C.text1, marginBottom: 8, transition: "all 0.15s",
+          }} />
+
+        {error && (
+          <div style={{ fontSize: 12, color: C.red, marginBottom: 10, textAlign: "left", display: "flex", alignItems: "center", gap: 4 }}>
+            <span>⚠</span> 비밀번호가 올바르지 않습니다.
+          </div>
+        )}
+
+        <button onClick={submit} style={{
+          width: "100%", padding: "13px", fontSize: 15, fontWeight: 700, borderRadius: 10,
+          background: "linear-gradient(135deg, #4F6EF7, #7C3AED)",
+          color: "#FFFFFF", border: "none", cursor: "pointer",
+          boxShadow: "0 4px 14px rgba(79,110,247,0.30)",
+          transition: "transform 0.1s, box-shadow 0.1s", marginTop: 4,
+          fontFamily: "inherit",
+        }}
+          onMouseEnter={e => { e.target.style.transform = "translateY(-1px)"; e.target.style.boxShadow = "0 6px 18px rgba(79,110,247,0.35)"; }}
+          onMouseLeave={e => { e.target.style.transform = ""; e.target.style.boxShadow = "0 4px 14px rgba(79,110,247,0.30)"; }}
+          onMouseDown={e => { e.target.style.transform = "scale(0.98)"; }}
+          onMouseUp={e => { e.target.style.transform = ""; }}
+        >
+          입장하기
+        </button>
+
+        <div style={{ fontSize: 11, color: C.text3, marginTop: 24 }}>
+          허가된 사용자만 접근할 수 있습니다
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Analyzer ──────────────────────────────────────────────────────────────
+const PROP_TAX_MAP = { commercial: 4.6, residential1: 1.1, residential2: 8.0, officetel: 4.6 };
+const TABS = [
+  { id: "input",       label: "입력",     icon: "⚙" },
+  { id: "cashflow",    label: "현금흐름", icon: "📊" },
+  { id: "metrics",     label: "핵심지표", icon: "📈" },
+  { id: "tax",         label: "세금",     icon: "🏛" },
+  { id: "sensitivity", label: "민감도",   icon: "🔬" },
+  { id: "scenario",    label: "시나리오", icon: "🎯" },
+];
+
+function RealEstateAnalyzer() {
+  const [p, setP] = React.useState(DEF);
+  const [tab, setTab] = React.useState("input");
+  const [exportMenu, setExportMenu] = React.useState(false);
+  const upd = (k, v) => setP(prev => ({ ...prev, [k]: v }));
+
+  const r = React.useMemo(() => compute(p), [p]);
+
+  const m = React.useMemo(() => {
+    const eIRR = calcIRR(r.equityCFs), pIRR = calcIRR(r.projCFs);
+    const dr = p.discountRate / 100;
+    const eNPV = npv(r.equityCFs, dr), pNPV = npv(r.projCFs, dr);
+    let pb = null, dpb = null;
+    let cumE = r.equityCFs[0], cumDE = r.equityCFs[0];
+    for (let t = 1; t < r.equityCFs.length; t++) {
+      const prev = cumE; cumE += r.equityCFs[t];
+      cumDE += r.equityCFs[t] / (1 + dr) ** t;
+      if (pb == null && cumE >= 0) pb = t - 1 + Math.abs(prev) / r.equityCFs[t];
+      if (dpb == null && cumDE >= 0) dpb = t;
+    }
+    const capRate = r.baseNOI > 0 ? (r.baseNOI / r.totalInvestment) * 100 : null;
+    const coc = r.year1EquityCF > 0 ? (r.year1EquityCF / r.equity) * 100 : null;
+    const grm = p.monthlyRent > 0 ? p.purchasePrice / (p.monthlyRent * 12) : null;
+    const dscrArr = r.rows.filter(rw => rw.DSCR != null).map(rw => rw.DSCR);
+    const minDSCR = dscrArr.length ? Math.min(...dscrArr) : null;
+    const avgDSCR = dscrArr.length ? dscrArr.reduce((a, b) => a + b, 0) / dscrArr.length : null;
+    const totalNOI = r.rows.reduce((s, rw) => s + rw.NOI, 0);
+    const totalReturn = r.capitalGain + totalNOI;
+    const annualROI = r.totalInvestment > 0 ? (totalReturn / r.totalInvestment / p.years) * 100 : null;
+    return { eIRR, pIRR, eNPV, pNPV, pb, dpb, capRate, coc, grm, minDSCR, avgDSCR, annualROI };
+  }, [r, p.discountRate, p.monthlyRent, p.years]);
+
+  const sensi = React.useMemo(() => {
+    const params = [
+      { key: "purchasePrice", label: "매입가격", pct: 0.10 },
+      { key: "monthlyRent", label: "월 임대료", pct: 0.15 },
+      { key: "appreciationRate", label: "자산 상승률", abs: 1.5 },
+      { key: "vacancyRate", label: "공실률", abs: 5.0 },
+      { key: "loanRate", label: "대출 금리", abs: 1.0 },
+      { key: "rentEsc", label: "임대료 상승률", abs: 1.0 },
+    ];
+    const baseIRR = m.eIRR;
+    return params.map(({ key, label, pct, abs }) => {
+      const base = p[key];
+      const hi = abs != null ? base + abs : base * (1 + pct);
+      const lo = abs != null ? Math.max(0, base - abs) : base * (1 - pct);
+      const getIRR = (v) => { const { equityCFs: c } = compute({ ...p, [key]: v }); return calcIRR(c); };
+      const hiD = ((getIRR(hi) || 0) - (baseIRR || 0)) * 100;
+      const loD = ((getIRR(lo) || 0) - (baseIRR || 0)) * 100;
+      return { label, hiD, loD, range: Math.abs(hiD - loD) };
+    }).sort((a, b) => b.range - a.range);
+  }, [p, m.eIRR]);
+
+  const scenarios = React.useMemo(() => [
+    { name: "낙관", color: C.green, bg: C.greenLt, mods: { monthlyRent: p.monthlyRent * 1.10, appreciationRate: p.appreciationRate + 2, vacancyRate: Math.max(0, p.vacancyRate - 2), purchasePrice: p.purchasePrice * 0.95 } },
+    { name: "기본", color: C.amber, bg: C.amberLt, mods: {} },
+    { name: "보수", color: C.red, bg: C.redLt, mods: { monthlyRent: p.monthlyRent * 0.90, appreciationRate: Math.max(0, p.appreciationRate - 1.5), vacancyRate: p.vacancyRate + 5, purchasePrice: p.purchasePrice * 1.05 } },
+  ].map(s => {
+    const pp = { ...p, ...s.mods };
+    const { equityCFs: eCFs } = compute(pp);
+    const eIRR = calcIRR(eCFs), dr = p.discountRate / 100, eNPV = npv(eCFs, dr);
+    let pb = null, cum = eCFs[0];
+    for (let t = 1; t < eCFs.length; t++) {
+      const prev = cum; cum += eCFs[t];
+      if (pb == null && cum >= 0) { pb = t - 1 + Math.abs(prev) / eCFs[t]; break; }
+    }
+    return { ...s, eIRR, eNPV, pb };
+  }), [p]);
+
+  // ── Header ────────────────────────────────────────────────────────────────
+  const headerKPIs = [
+    ["총 투자비", f억(r.totalInvestment), C.text1],
+    ["자기자본", f억(r.equity), C.accent],
+    ["Cap Rate", m.capRate ? `${m.capRate.toFixed(2)}%` : "N/A", C.amber],
+    ["자기자본 IRR", fPct(m.eIRR), irrColor(m.eIRR)],
+    ["회수기간", f년(m.pb), C.text1],
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", background: C.bg, overflow: "hidden" }}>
+
+      {/* ── TOP HEADER ── */}
+      <header className="app-header" style={{
+        background: C.surface, borderBottom: `1px solid ${C.border}`,
+        padding: "0 24px", display: "flex", alignItems: "center",
+        justifyContent: "space-between", height: 58, flexShrink: 0,
+        boxShadow: "0 1px 4px rgba(0,0,0,0.04)",
+      }}>
+        {/* Left */}
+        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+          <div style={{ width: 34, height: 34, borderRadius: 10, background: "linear-gradient(135deg,#4F6EF7,#7C3AED)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0, boxShadow: "0 2px 8px rgba(79,110,247,0.25)" }}>🏠</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="app-header-title" style={{ fontSize: 15, fontWeight: 800, color: C.text1, letterSpacing: -0.4, whiteSpace: "nowrap" }}>부동산 투자 분석기</span>
+              <input value={p.buildingName} onChange={e => upd("buildingName", e.target.value)}
+                placeholder="건물명"
+                className="hide-mobile"
+                style={{ background: "transparent", border: "none", borderBottom: `1.5px solid ${C.borderLt}`, color: C.text1, fontSize: 14, fontWeight: 700, fontFamily: "inherit", outline: "none", width: 140, padding: "1px 4px", transition: "border-color 0.15s" }}
+                onFocus={e => e.target.style.borderBottomColor = C.accent}
+                onBlur={e => e.target.style.borderBottomColor = C.borderLt}
+              />
+              <input value={p.address} onChange={e => upd("address", e.target.value)}
+                placeholder="주소"
+                className="header-addr hide-mobile"
+                style={{ background: "transparent", border: "none", borderBottom: `1.5px solid ${C.borderLt}`, color: C.text2, fontSize: 12, fontFamily: "inherit", outline: "none", width: 200, padding: "1px 4px", transition: "border-color 0.15s" }}
+                onFocus={e => e.target.style.borderBottomColor = C.accent}
+                onBlur={e => e.target.style.borderBottomColor = C.borderLt}
+              />
+            </div>
+            <div className="header-sub" style={{ fontSize: 10, color: C.text3, marginTop: 2, letterSpacing: 0.2 }}>Cap Rate · IRR · NPV · DSCR · CoC · GRM · 양도소득세 · 민감도 · 시나리오</div>
+          </div>
+        </div>
+
+        {/* Right: KPI strip + export */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          <div className="header-kpis" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+            {headerKPIs.map(([l, v, c]) => (
+              <div key={l} className="hkpi">
+                <div className="hkpi-label">{l}</div>
+                <div className="hkpi-value" style={{ color: c }}>{v}</div>
+              </div>
+            ))}
+            <div style={{ width: 1, height: 28, background: C.border, margin: "0 6px" }} />
+          </div>
+          <div style={{ position: "relative" }}>
+            <button onClick={() => setExportMenu(v => !v)} style={{
+              display: "flex", alignItems: "center", gap: 6, padding: "8px 14px",
+              background: C.accent, color: "#fff", border: "none", borderRadius: 8,
+              fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit",
+              boxShadow: "0 2px 8px rgba(79,110,247,0.22)", whiteSpace: "nowrap",
+            }}>
+              <span>↓</span><span className="export-btn-text"> 내보내기</span>
+            </button>
+            {exportMenu && (
+              <div style={{ position: "absolute", right: 0, top: "110%", background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, zIndex: 200, minWidth: 180, boxShadow: "0 8px 24px rgba(0,0,0,0.10)" }}>
+                <div style={{ padding: "4px" }}>
+                  {[["📄 PDF로 저장","탭별 6페이지 (A4 가로)"],["🌐 HTML로 저장","데이터 리포트 (인쇄 가능)"]].map(([t,s]) => (
+                    <button key={t} onClick={() => setExportMenu(false)}
+                      style={{ display: "block", width: "100%", padding: "10px 14px", background: "transparent", border: "none", borderRadius: 7, color: C.text1, cursor: "pointer", fontSize: 12, fontFamily: "inherit", textAlign: "left", lineHeight: 1.5 }}
+                      onMouseEnter={e => e.currentTarget.style.background = C.bg}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                      {t}<br/><span style={{ fontSize: 10, color: C.text3 }}>{s}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* ── MOBILE TAB DROPDOWN ── */}
+      <div className="mobile-tab-wrap">
+        <select className="mobile-tab-select" value={tab} onChange={e => setTab(e.target.value)}>
+          {TABS.map(({ id, label, icon }) => (
+            <option key={id} value={id}>{icon} {label}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* ── DESKTOP TAB BAR ── */}
+      <div className="desktop-tabs tab-bar" style={{ background: C.surface, borderBottom: `1px solid ${C.border}`, padding: "0 24px", flexShrink: 0 }}>
+        {TABS.map(({ id, label, icon }) => {
+          const active = tab === id;
+          return (
+            <button key={id} onClick={() => setTab(id)}
+              className={`tab-btn${active ? " active" : ""}`}>
+              <span>{icon}</span>{label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── CONTENT ── */}
+      <div className="content-area" style={{ flex: 1, overflow: "auto", padding: "20px 24px" }}>
+
+        {/* ════ INPUT TAB ════ */}
+        {tab === "input" && (
+          <div className="fade-in">
+            {/* Top mini-KPI strip */}
+            <div className="kpi-strip-6" style={{ display: "grid", gridTemplateColumns: "repeat(6,1fr)", gap: 8, marginBottom: 20 }}>
+              {[
+                ["총 투자비", f억(r.totalInvestment), C.accent, C.accentLt],
+                ["자기자본", f억(r.equity), C.blue, C.blueLt],
+                ["대출금액", f억(r.loanAmount), C.purple, C.purpleLt],
+                ["연 임대수입", f억(p.monthlyRent * 12), C.amber, C.amberLt],
+                ["1년차 NOI", f억(r.baseNOI), C.green, C.greenLt],
+                ["Cap Rate", m.capRate ? `${m.capRate.toFixed(2)}%` : "N/A", C.text1, C.bg],
+              ].map(([l, v, c, bg]) => (
+                <div key={l} style={{ background: bg, border: `1px solid ${C.border}`, borderRadius: 10, padding: "11px 14px" }}>
+                  <div style={{ fontSize: 10, color: C.text3, fontWeight: 600, letterSpacing: 0.2 }}>{l}</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: c, marginTop: 4, letterSpacing: -0.3 }}>{v}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* 4-column input grid */}
+            <div className="input-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16 }}>
+
+              {/* Col 1 */}
+              <div style={{ background: C.surface, borderRadius: 12, padding: "16px 18px", border: `1px solid ${C.border}` }}>
+                <SectionLabel>매입 & 자금구조</SectionLabel>
+                <Sel label="물건 유형" k="propertyType" p={p} upd={upd}
+                  onChangeSide={v => upd("acquisitionTaxRate", PROP_TAX_MAP[v] || 4.6)}
+                  options={[["commercial","상가/오피스"],["residential1","주택 (1주택)"],["residential2","주택 (2주택+)"],["officetel","오피스텔"]]}
+                  note="유형 변경 시 취득세율 자동 적용" />
+                <Inp label="매입가격" k="purchasePrice" p={p} upd={upd} unit="원" step={10000000} min={0} />
+                <Inp label="취득세율" k="acquisitionTaxRate" p={p} upd={upd} unit="%" step={0.1} min={0} max={15}
+                  note={`취득세: ${f억(r.acquisitionTax)}`} />
+                <Inp label="부대비용" k="acqCostRate" p={p} upd={upd} unit="원" step={100000} min={0}
+                  note={`중개수수료+등기비 · ${p.purchasePrice > 0 ? ((p.acqCostRate / p.purchasePrice) * 100).toFixed(2) : "0.00"}%`} />
+                <Inp label="인테리어/수리비" k="renovation" p={p} upd={upd} unit="원" step={1000000} min={0} />
+                <Inp label="전용면적" k="floorArea" p={p} upd={upd} unit="㎡" step={1} min={1}
+                  note={`${(p.floorArea / 3.305).toFixed(1)}평 · 평당 ${f억(p.purchasePrice / (p.floorArea / 3.305))}`} />
+                <SectionLabel>자금 구조</SectionLabel>
+                <Inp label="대출금액" k="loanAmount" p={p} upd={upd} unit="원" step={10000000} min={0}
+                  note={`LTV ${p.purchasePrice > 0 ? ((Math.min(p.loanAmount,p.purchasePrice)/p.purchasePrice)*100).toFixed(1) : 0}% · 자기자본 ${f억(r.equity)}`} />
+                <Inp label="대출 금리" k="loanRate" p={p} upd={upd} unit="%" step={0.1} min={0} />
+                <Inp label="금리 보조" k="loanSubsidy" p={p} upd={upd} unit="%" step={0.1} min={0} note={`실효금리 ${(p.loanRate - p.loanSubsidy).toFixed(1)}%`} />
+                <Inp label="상환 기간" k="loanPeriod" p={p} upd={upd} unit="년" min={1} max={30} />
+                <Sel label="상환 방식" k="loanType" p={p} upd={upd} options={[["annuity","원리금균등"],["equalPrincipal","원금균등"],["bullet","만기일시상환"]]} />
+              </div>
+
+              {/* Col 2 */}
+              <div style={{ background: C.surface, borderRadius: 12, padding: "16px 18px", border: `1px solid ${C.border}` }}>
+                <SectionLabel>임대 수익</SectionLabel>
+                <Inp label="보증금" k="deposit" p={p} upd={upd} unit="원" step={5000000} min={0} />
+                <Inp label="보증금 운용수익률" k="depositRate" p={p} upd={upd} unit="%" step={0.1} min={0} note="보증금 기회비용" />
+                <Inp label="월 임대료" k="monthlyRent" p={p} upd={upd} unit="원/월" step={100000} min={0}
+                  note={`연 ${f억(p.monthlyRent * 12)} · ㎡당 ${fNum(Math.round(p.monthlyRent / p.floorArea))}원`} />
+                <Inp label="임대료 상승률" k="rentEsc" p={p} upd={upd} unit="%/년" step={0.1} />
+                <Inp label="공실률" k="vacancyRate" p={p} upd={upd} unit="%" step={0.5} min={0} max={50} />
+                <SectionLabel>운영 비용</SectionLabel>
+                <Inp label="관리수수료" k="mgmtFeeRate" p={p} upd={upd} unit="% (임대수입)" step={0.5} min={0} />
+                <Inp label="수선유지비" k="maintenanceRate" p={p} upd={upd} unit="% (매입가/년)" step={0.1} min={0} note="연 2% 에스컬레이션" />
+                <Inp label="화재보험료" k="insuranceRate" p={p} upd={upd} unit="% (매입가/년)" step={0.05} min={0} />
+                <Inp label="재산세율" k="propertyTaxRate" p={p} upd={upd} unit="% (매입가/년)" step={0.05} min={0}
+                  note={`연 ${f억(p.purchasePrice * p.propertyTaxRate / 100)}`} />
+                <Inp label="종합부동산세" k="compreTax" p={p} upd={upd} unit="원/년" step={100000} min={0} note="비해당 시 0" />
+                <SectionLabel>감가상각</SectionLabel>
+                <Inp label="건물 비율" k="buildingRatio" p={p} upd={upd} unit="%" step={5} min={0} max={100} />
+                <Inp label="감가상각 기간" k="depYears" p={p} upd={upd} unit="년" min={1} max={100} />
+              </div>
+
+              {/* Col 3 */}
+              <div style={{ background: C.surface, borderRadius: 12, padding: "16px 18px", border: `1px solid ${C.border}` }}>
+                <SectionLabel>세금 & 분석 설정</SectionLabel>
+                <Inp label="임대소득세율 (실효)" k="incomeTaxRate" p={p} upd={upd} unit="%" step={1} min={0} max={70} note="소득세+지방세 합산" />
+                <Inp label="분석 기간" k="years" p={p} upd={upd} unit="년" min={1} max={30} />
+                <Inp label="할인율 (요구수익률)" k="discountRate" p={p} upd={upd} unit="%" step={0.1} min={0} />
+                <SectionLabel>매각 조건</SectionLabel>
+                <Sel label="매각가 산정" k="saleMode" p={p} upd={upd} options={[["auto","자산 상승률 자동"],["manual","직접 입력"]]} />
+                {p.saleMode === "auto"
+                  ? <Inp label="연 자산 상승률" k="appreciationRate" p={p} upd={upd} unit="%/년" step={0.1}
+                      note={`${p.years}년 후 예상 매각가: ${f억(p.purchasePrice * (1 + p.appreciationRate / 100) ** p.years)}`} />
+                  : <Inp label="매각가격" k="manualSalePrice" p={p} upd={upd} unit="원" step={10000000} min={0} />}
+                <Inp label="매각 중개수수료" k="saleAgentFeeRate" p={p} upd={upd} unit="%" step={0.1} min={0} />
+                <Sel label="양도소득세 계산" k="cgtMode" p={p} upd={upd}
+                  options={[["progressive","누진세율 자동 (6~45%)"],["manual","실효세율 직접 입력"]]}
+                  note="누진세율: 장특공제 자동 차감" />
+                {p.cgtMode === "manual" && <Inp label="양도세 실효세율" k="cgtRateManual" p={p} upd={upd} unit="%" step={1} min={0} max={80} />}
+                <Inp label="장특공제율" k="lthdRate" p={p} upd={upd} unit="%/년" step={1} min={0} note="비주택 최대30% / 1주택 최대80%" />
+                <Inp label="장특공제 상한" k="lthdMax" p={p} upd={upd} unit="%" step={5} min={0} max={80} />
+                <Inp label="양도소득 기본공제" k="basicDeduction" p={p} upd={upd} unit="원" step={500000} min={0} />
+                <SectionLabel>비교 투자 기준</SectionLabel>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0 }}>
+                  <Inp label="정기예금" k="cmpDeposit" p={p} upd={upd} unit="%" step={0.1} />
+                  <Inp label="국채/회사채" k="cmpBond" p={p} upd={upd} unit="%" step={0.1} />
+                  <Inp label="태양광 IRR" k="cmpSolar" p={p} upd={upd} unit="%" step={0.1} />
+                  <Inp label="주식/펀드" k="cmpStock" p={p} upd={upd} unit="%" step={0.1} />
+                  <Inp label="기타 수익률" k="cmpOther" p={p} upd={upd} unit="%" step={0.1} />
+                  <InpTxt label="기타 항목명" k="cmpOtherName" p={p} upd={upd} />
+                </div>
+              </div>
+
+              {/* Col 4: Summary */}
+              <div style={{ background: C.surface, borderRadius: 12, padding: "16px 18px", border: `1px solid ${C.border}` }}>
+                <SectionLabel>입력값 요약</SectionLabel>
+                <div style={{ background: C.bg, borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
+                  {[
+                    ["매입가격", f억(p.purchasePrice)],
+                    ["취득세", f억(r.acquisitionTax)],
+                    ["부대비용", f억(r.acqCosts)],
+                    ["인테리어", f억(p.renovation)],
+                    null,
+                    ["총 투자비", f억(r.totalInvestment), true],
+                    ["대출금액", f억(r.loanAmount)],
+                    ["자기자본", f억(r.equity), true],
+                  ].map((row, i) => row ? <SumRow key={i} label={row[0]} value={row[1]} highlight={row[2]} /> : <SumRow key={i} border />)}
+                </div>
+                <div style={{ background: C.bg, borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
+                  {[
+                    ["연 임대수입", f억(p.monthlyRent * 12)],
+                    ["보증금 수익", f억(p.deposit * p.depositRate / 100)],
+                    null,
+                    ["1년차 NOI", f억(r.baseNOI), true],
+                    ["Cap Rate", m.capRate ? `${m.capRate.toFixed(2)}%` : "N/A", true],
+                    ["CoC 수익률", m.coc ? `${m.coc.toFixed(2)}%` : "N/A"],
+                    ["GRM", m.grm ? `${m.grm.toFixed(1)}배` : "N/A"],
+                  ].map((row, i) => row ? <SumRow key={i} label={row[0]} value={row[1]} highlight={row[2]} /> : <SumRow key={i} border />)}
+                </div>
+                <div style={{ background: C.bg, borderRadius: 10, padding: "12px 14px", marginBottom: 12 }}>
+                  {[
+                    ["예상 매각가", f억(r.salePrice)],
+                    ["양도차익", f억(r.capitalGain)],
+                    ["장특공제", f억(r.lthdDeduction)],
+                    ["과세표준", f억(r.taxableGain)],
+                    null,
+                    ["양도소득세", f억(r.cgt), true],
+                    ["순 매각수익", f억(r.netSaleProceeds), true],
+                  ].map((row, i) => row ? <SumRow key={i} label={row[0]} value={row[1]} highlight={row[2]} /> : <SumRow key={i} border />)}
+                </div>
+                <div style={{ background: C.accentLt, borderRadius: 10, padding: "12px 14px", border: `1px solid ${C.border}` }}>
+                  {[
+                    ["자기자본 IRR", fPct(m.eIRR)],
+                    ["프로젝트 IRR", fPct(m.pIRR)],
+                    ["자기자본 NPV", f억(m.eNPV)],
+                    null,
+                    ["단순 회수기간", f년(m.pb)],
+                    ["할인 회수기간", f년(m.dpb)],
+                  ].map((row, i) => row ? <SumRow key={i} label={row[0]} value={row[1]} highlight /> : <SumRow key={i} border />)}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ════ CASHFLOW TAB ════ */}
+        {tab === "cashflow" && (() => {
+          const cd = r.rows.map(row => ({
+            name: `Y${row.t}`,
+            임대수입: +(row.grossIncome / 1e6).toFixed(1),
+            운영비용: +(-row.totalOpEx / 1e6).toFixed(1),
+            이자: +(-row.interest / 1e6).toFixed(1),
+            원금: +(-row.principal / 1e6).toFixed(1),
+            세금: +(-row.incomeTax / 1e6).toFixed(1),
+            자기자본CF: +(row.equityCF / 1e6).toFixed(1),
+          }));
+          let cum = -r.equity;
+          const cumD = r.rows.map(row => { cum += row.equityCF; return { name: `Y${row.t}`, 누적CF: +(cum / 1e6).toFixed(1) }; });
+          const thS = { background: C.bg, padding: "8px 10px", textAlign: "right", fontSize: 10, color: C.text2, fontWeight: 600, borderBottom: `1px solid ${C.border}`, whiteSpace: "nowrap" };
+          const tdS = (c) => ({ padding: "6px 10px", textAlign: "right", fontSize: 11, color: c || C.text1, borderBottom: `1px solid ${C.borderLt}` });
+          return (
+            <div className="fade-in">
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 16 }} className="chart-2col">
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>연도별 현금흐름 구성 (백만원)</div>
+                  <ResponsiveContainer width="100%" height={230}>
+                    <ComposedChart data={cd}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                      <XAxis dataKey="name" tick={{ fill: C.text3, fontSize: 10 }} />
+                      <YAxis tick={{ fill: C.text3, fontSize: 10 }} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend iconSize={9} wrapperStyle={{ fontSize: 10 }} />
+                      <Bar dataKey="임대수입" fill={C.accent} stackId="a" radius={[0,0,0,0]} />
+                      <Bar dataKey="운영비용" fill={C.red} stackId="a" />
+                      <Bar dataKey="이자" fill="#F97316" stackId="a" />
+                      <Bar dataKey="원금" fill={C.purple} stackId="a" />
+                      <Bar dataKey="세금" fill="#EC4899" stackId="a" />
+                      <Line dataKey="자기자본CF" stroke={C.amber} strokeWidth={2.5} dot={false} />
+                    </ComposedChart>
+                  </ResponsiveContainer>
+                </div>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>누적 자기자본 현금흐름 (백만원)</div>
+                  <ResponsiveContainer width="100%" height={230}>
+                    <AreaChart data={cumD}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                      <XAxis dataKey="name" tick={{ fill: C.text3, fontSize: 10 }} />
+                      <YAxis tick={{ fill: C.text3, fontSize: 10 }} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <ReferenceLine y={0} stroke={C.accent} strokeDasharray="4 2" />
+                      <Area dataKey="누적CF" stroke={C.accent} fill={C.accentLt} strokeWidth={2.5} />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1100 }}>
+                    <thead>
+                      <tr>
+                        {[["연도",true],["임대수입",false],["보증금수익",false],["총수입",false],["운영비",false],["NOI",false],["감가",false],["이자",false],["원금",false],["DSCR",false],["임대세",false],["순이익",false],["자기자본CF",false],["매각수익",false]]
+                          .map(([h,l]) => <th key={h} style={{...thS, textAlign: l?"left":"right"}}>{h}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {r.rows.map(row => {
+                        const dc = row.DSCR == null ? C.text3 : row.DSCR < 1.2 ? C.red : row.DSCR < 1.5 ? C.amber : C.green;
+                        return (
+                          <tr key={row.t} style={{ background: row.t % 2 === 0 ? C.bg : "transparent" }}>
+                            <td style={{...tdS(), textAlign:"center", color: C.accent, fontWeight: 700}}>{row.t}</td>
+                            <td style={tdS(C.accent)}>{f억(row.rent)}</td>
+                            <td style={tdS(C.blue)}>{f억(row.depIncome)}</td>
+                            <td style={tdS()}>{f억(row.grossIncome)}</td>
+                            <td style={tdS(C.red)}>{f억(row.totalOpEx)}</td>
+                            <td style={tdS(C.amber)}>{f억(row.NOI)}</td>
+                            <td style={tdS(C.text3)}>{f억(row.dep)}</td>
+                            <td style={tdS("#F97316")}>{row.interest > 0 ? f억(row.interest) : "—"}</td>
+                            <td style={tdS(C.purple)}>{row.principal > 0 ? f억(row.principal) : "—"}</td>
+                            <td style={{...tdS(), color: dc, fontWeight: 700}}>{row.DSCR != null ? row.DSCR.toFixed(2) : "—"}</td>
+                            <td style={tdS("#EC4899")}>{row.incomeTax > 0 ? f억(row.incomeTax) : "—"}</td>
+                            <td style={tdS(row.netIncome >= 0 ? C.text1 : C.red)}>{f억(row.netIncome)}</td>
+                            <td style={{...tdS(row.equityCF >= 0 ? C.accent : C.red), fontWeight: 700}}>{f억(row.equityCF)}</td>
+                            <td style={tdS(C.amber)}>{row.saleProceeds ? f억(row.saleProceeds) : "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ════ METRICS TAB ════ */}
+        {tab === "metrics" && (() => {
+          const kpis = [
+            { label: "자기자본 IRR (세후)", value: fPct(m.eIRR), color: irrColor(m.eIRR), sub: "레버리지 포함 자기자본 수익률" },
+            { label: "프로젝트 IRR (세후)", value: fPct(m.pIRR), color: C.blue, sub: "무부채 총투자 수익률" },
+            { label: "자기자본 NPV", value: f억(m.eNPV), color: m.eNPV > 0 ? C.accent : C.red, sub: `할인율 ${p.discountRate}%` },
+            { label: "Cap Rate", value: m.capRate ? `${m.capRate.toFixed(2)}%` : "N/A", color: C.amber, sub: "NOI / 총 투자비" },
+            { label: "CoC 수익률", value: m.coc ? `${m.coc.toFixed(2)}%` : "N/A", color: "#D97706", sub: "1년차 자기자본 현금수익률" },
+            { label: "GRM", value: m.grm ? `${m.grm.toFixed(1)}배` : "N/A", color: C.purple, sub: "매입가 / 연 임대총액" },
+            { label: "단순 회수기간", value: f년(m.pb), color: "#F97316", sub: "자기자본 투자 회수" },
+            { label: "할인 회수기간", value: f년(m.dpb), color: C.green, sub: "할인 현금흐름 기준" },
+            { label: "최소 DSCR", value: m.minDSCR ? m.minDSCR.toFixed(2) : "N/A", color: m.minDSCR != null && m.minDSCR > 1.2 ? C.green : C.red, sub: "부채상환비율 최솟값" },
+            { label: "연평균 ROI", value: m.annualROI ? `${m.annualROI.toFixed(2)}%` : "N/A", color: C.text2, sub: "(NOI합+양도차익)/총투자/기간" },
+          ];
+          const noiD = r.rows.map(row => ({ name: `Y${row.t}`, NOI: +(row.NOI / 1e6).toFixed(1), 임대수입: +(row.grossIncome / 1e6).toFixed(1) }));
+          const dscrD = r.rows.filter(row => row.DSCR != null).map(row => ({ name: `Y${row.t}`, DSCR: parseFloat(row.DSCR.toFixed(3)) }));
+          const cmpData = [
+            { name: "부동산IRR", irr: (m.eIRR || 0) * 100, color: C.accent },
+            { name: "정기예금",   irr: p.cmpDeposit,        color: C.blue },
+            { name: "국채/회사채",irr: p.cmpBond,           color: C.green },
+            { name: "태양광",     irr: p.cmpSolar,          color: C.amber },
+            { name: "주식/펀드",  irr: p.cmpStock,          color: "#F97316" },
+            { name: p.cmpOtherName, irr: p.cmpOther,        color: C.text3 },
+          ];
+          return (
+            <div className="fade-in">
+              <div className="metrics-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 10, marginBottom: 18 }}>
+                {kpis.map(k => <KPICard key={k.label} {...k} />)}
+              </div>
+              <div className="metrics-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14 }}>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>NOI 추이 (백만원)</div>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={noiD}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                      <XAxis dataKey="name" tick={{ fill: C.text3, fontSize: 10 }} />
+                      <YAxis tick={{ fill: C.text3, fontSize: 10 }} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Legend iconSize={9} wrapperStyle={{ fontSize: 10 }} />
+                      <Line dataKey="임대수입" stroke={C.accent} strokeWidth={2} dot={false} />
+                      <Line dataKey="NOI" stroke={C.amber} strokeWidth={2} dot={false} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>DSCR 추이</div>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <LineChart data={dscrD}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                      <XAxis dataKey="name" tick={{ fill: C.text3, fontSize: 10 }} />
+                      <YAxis tick={{ fill: C.text3, fontSize: 10 }} domain={['auto','auto']} />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <ReferenceLine y={1.2} stroke={C.red} strokeDasharray="4 2" label={{ value: "1.2", fill: C.red, fontSize: 9 }} />
+                      <ReferenceLine y={1.5} stroke={C.amber} strokeDasharray="4 2" label={{ value: "1.5", fill: C.amber, fontSize: 9 }} />
+                      <Line dataKey="DSCR" stroke={C.accent} strokeWidth={2.5} dot={{ fill: C.accent, r: 3 }} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>투자 대안 비교 (%)</div>
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={cmpData} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} horizontal={false} />
+                      <XAxis type="number" tick={{ fill: C.text3, fontSize: 10 }} unit="%" />
+                      <YAxis type="category" dataKey="name" tick={{ fill: C.text2, fontSize: 10 }} width={64} />
+                      <Tooltip contentStyle={tooltipStyle} formatter={v => `${v.toFixed(2)}%`} />
+                      <Bar dataKey="irr" radius={[0,4,4,0]}>
+                        {cmpData.map((d, i) => <Cell key={i} fill={d.color} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ════ TAX TAB ════ */}
+        {tab === "tax" && (() => {
+          const annualPropTax = p.purchasePrice * p.propertyTaxRate / 100;
+          const y1IncomeTax = r.rows[0]?.incomeTax || 0;
+          const taxes = [
+            { name: "취득세", base: f억(p.purchasePrice), rate: `${p.acquisitionTaxRate}%`, amount: r.acquisitionTax, timing: "취득 후 60일", color: C.red },
+            { name: "재산세", base: "공시가 기준", rate: `${p.propertyTaxRate}%`, amount: annualPropTax, timing: "매년 7·9월 (연간)", color: C.amber },
+            { name: "종합부동산세", base: "직접 입력", rate: "직접", amount: p.compreTax, timing: "매년 12월 (연간)", color: "#F97316" },
+            { name: "임대소득세", base: "EBT 기준", rate: `${p.incomeTaxRate}% 실효`, amount: y1IncomeTax, timing: "매년 5월 (연간)", color: C.purple },
+            { name: "양도소득세", base: `과표 ${f억(r.taxableGain)}`, rate: p.cgtMode === "progressive" ? "6~45% 누진" : `${p.cgtRateManual}%`, amount: r.cgt, timing: "양도 후 2개월", color: C.blue },
+          ];
+          const totalTax = r.acquisitionTax + annualPropTax * p.years + p.compreTax * p.years + y1IncomeTax * p.years + r.cgt;
+          return (
+            <div className="fade-in">
+              <div className="tax-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 10, marginBottom: 18 }}>
+                {taxes.map(t => (
+                  <div key={t.name} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: "14px 16px" }}>
+                    <div style={{ display: "inline-flex", padding: "2px 8px", borderRadius: 6, fontSize: 10, fontWeight: 600, color: t.color, background: `${t.color}15`, marginBottom: 8 }}>{t.name}</div>
+                    <div style={{ fontSize: 20, fontWeight: 800, color: t.color }}>{f억(t.amount)}</div>
+                    <div style={{ fontSize: 10, color: C.text3, marginTop: 4 }}>{t.timing}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="chart-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+                  <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.border}` }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: C.text1 }}>세목별 상세 내역</div>
+                  </div>
+                  <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <thead>
+                      <tr style={{ background: C.bg }}>
+                        {["세목","과세기준","세율","금액","납부시기"].map(h => (
+                          <th key={h} style={{ padding: "8px 12px", textAlign: h === "세목" ? "left" : "right", fontSize: 10, color: C.text2, fontWeight: 600, borderBottom: `1px solid ${C.border}` }}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {taxes.map((t, i) => (
+                        <tr key={t.name} style={{ background: i % 2 === 0 ? C.bg : "transparent" }}>
+                          <td style={{ padding: "9px 12px", fontSize: 12, fontWeight: 700, color: t.color }}>{t.name}</td>
+                          <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 11, color: C.text2 }}>{t.base}</td>
+                          <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 11, color: C.text2 }}>{t.rate}</td>
+                          <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 12, fontWeight: 700, color: t.color }}>{f억(t.amount)}</td>
+                          <td style={{ padding: "9px 12px", textAlign: "right", fontSize: 11, color: C.text3 }}>{t.timing}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>세금 구성 비율</div>
+                  <ResponsiveContainer width="100%" height={220}>
+                    <BarChart data={taxes.map(t => ({ name: t.name, 금액: Math.round(t.amount / 1e6) }))}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                      <XAxis dataKey="name" tick={{ fill: C.text2, fontSize: 10 }} />
+                      <YAxis tick={{ fill: C.text3, fontSize: 10 }} unit="백만" />
+                      <Tooltip contentStyle={tooltipStyle} formatter={v => `${v}백만원`} />
+                      <Bar dataKey="금액" radius={[5,5,0,0]}>
+                        {taxes.map((t, i) => <Cell key={i} fill={t.color} />)}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* ════ SENSITIVITY TAB ════ */}
+        {tab === "sensitivity" && (
+          <div className="fade-in">
+            <div style={{ fontSize: 12, color: C.text3, marginBottom: 16 }}>각 변수를 개별적으로 변경했을 때 자기자본 IRR 변화량 (pp)</div>
+            <div className="sensi-grid" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, overflow: "hidden" }}>
+                <div style={{ padding: "14px 16px", borderBottom: `1px solid ${C.border}` }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: C.text1 }}>민감도 테이블</div>
+                </div>
+                <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                  <thead>
+                    <tr style={{ background: C.bg }}>
+                      {["변수","상승 시","하락 시","영향 범위","위험도"].map((h,i) => (
+                        <th key={h} style={{ padding: "8px 12px", textAlign: i===0?"left":"center", fontSize: 10, color: C.text2, fontWeight: 600, borderBottom: `1px solid ${C.border}` }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sensi.map((d, i) => (
+                      <tr key={d.label} style={{ background: i % 2 === 0 ? C.bg : "transparent" }}>
+                        <td style={{ padding: "9px 12px", fontSize: 12, fontWeight: 600, color: C.text1 }}>{d.label}</td>
+                        <td style={{ padding: "9px 12px", textAlign: "center", fontSize: 11, fontWeight: 600, color: d.hiD > 0 ? C.green : C.red }}>
+                          {d.hiD > 0 ? "+" : ""}{d.hiD.toFixed(2)}pp
+                        </td>
+                        <td style={{ padding: "9px 12px", textAlign: "center", fontSize: 11, fontWeight: 600, color: d.loD < 0 ? C.red : C.green }}>
+                          {d.loD > 0 ? "+" : ""}{d.loD.toFixed(2)}pp
+                        </td>
+                        <td style={{ padding: "9px 12px", textAlign: "center", fontSize: 12, fontWeight: 700, color: C.amber }}>
+                          {d.range.toFixed(2)}pp
+                        </td>
+                        <td style={{ padding: "9px 12px", textAlign: "center" }}>
+                          <span style={{
+                            display: "inline-flex", padding: "2px 8px", borderRadius: 6, fontSize: 10, fontWeight: 600,
+                            color: d.range > 5 ? C.red : d.range > 2 ? C.amber : C.green,
+                            background: d.range > 5 ? C.redLt : d.range > 2 ? C.amberLt : C.greenLt,
+                          }}>
+                            {d.range > 5 ? "고위험" : d.range > 2 ? "중위험" : "저위험"}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>민감도 워터폴 (IRR pp 변화)</div>
+                <ResponsiveContainer width="100%" height={280}>
+                  <BarChart data={sensi.map(d => ({ name: d.label, 상승: d.hiD, 하락: d.loD }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                    <XAxis dataKey="name" tick={{ fill: C.text2, fontSize: 10 }} />
+                    <YAxis tick={{ fill: C.text3, fontSize: 10 }} unit="pp" />
+                    <Tooltip contentStyle={tooltipStyle} />
+                    <Legend iconSize={9} wrapperStyle={{ fontSize: 10 }} />
+                    <ReferenceLine y={0} stroke={C.border} />
+                    <Bar dataKey="상승" fill={C.green} radius={[4,4,0,0]} />
+                    <Bar dataKey="하락" fill={C.red} radius={[4,4,0,0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ════ SCENARIO TAB ════ */}
+        {tab === "scenario" && (
+          <div className="fade-in">
+            <div style={{ fontSize: 12, color: C.text3, marginBottom: 16 }}>낙관: 월세+10%, 상승률+2pp, 공실-2pp, 매입-5% | 보수: 월세-10%, 상승률-1.5pp, 공실+5pp, 매입+5%</div>
+            <div className="scenario-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 18 }}>
+              {scenarios.map(s => (
+                <div key={s.name} style={{ background: s.bg, borderRadius: 14, padding: 20, border: `1.5px solid ${s.color}33` }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: s.color }}>{s.name} 시나리오</div>
+                    <span style={{ padding: "3px 10px", borderRadius: 99, fontSize: 11, fontWeight: 600, color: s.color, background: `${s.color}18` }}>{fPct(s.eIRR)}</span>
+                  </div>
+                  {[["자기자본 IRR", fPct(s.eIRR)],["자기자본 NPV", f억(s.eNPV)],["회수 기간", f년(s.pb)]].map(([k,v]) => (
+                    <div key={k} style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, paddingBottom: 10, borderBottom: `1px solid ${s.color}20` }}>
+                      <span style={{ fontSize: 12, color: C.text2 }}>{k}</span>
+                      <span style={{ fontSize: 13, color: s.color, fontWeight: 700 }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div className="chart-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>시나리오별 자기자본 IRR (%)</div>
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={scenarios.map(s => ({ name: s.name, IRR: s.eIRR ? +(s.eIRR * 100).toFixed(2) : 0 }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                    <XAxis dataKey="name" tick={{ fill: C.text1, fontSize: 13, fontWeight: 700 }} />
+                    <YAxis tick={{ fill: C.text3, fontSize: 10 }} unit="%" />
+                    <Tooltip contentStyle={tooltipStyle} formatter={v => `${v}%`} />
+                    <Bar dataKey="IRR" radius={[6,6,0,0]}>
+                      {scenarios.map(s => <Cell key={s.name} fill={s.color} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: C.text2, marginBottom: 12 }}>시나리오별 NPV (백만원)</div>
+                <ResponsiveContainer width="100%" height={240}>
+                  <BarChart data={scenarios.map(s => ({ name: s.name, NPV: s.eNPV ? +(s.eNPV / 1e6).toFixed(0) : 0 }))}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={C.borderLt} />
+                    <XAxis dataKey="name" tick={{ fill: C.text1, fontSize: 13, fontWeight: 700 }} />
+                    <YAxis tick={{ fill: C.text3, fontSize: 10 }} unit="백만" />
+                    <Tooltip contentStyle={tooltipStyle} formatter={v => `${v}백만원`} />
+                    <ReferenceLine y={0} stroke={C.accent} strokeDasharray="4 2" />
+                    <Bar dataKey="NPV" radius={[6,6,0,0]}>
+                      {scenarios.map(s => <Cell key={s.name} fill={s.color} />)}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+// ── App Root ───────────────────────────────────────────────────────────────────
+function App() {
+  const [authed, setAuthed] = React.useState(
+    () => sessionStorage.getItem("re_auth") === "1"
+  );
+  if (!authed) return <LoginScreen onAuth={() => setAuthed(true)} />;
+  return <RealEstateAnalyzer />;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
